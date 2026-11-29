@@ -58,7 +58,22 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: npm ci
 
-      - name: Build installer and upload to a draft release
+      # Make the draft first. If electron-builder has to create it, its parallel uploads can each
+      # create their own draft (v1.4.0 ended up published with only the .blockmap that way).
+      - name: Create the draft release
+        if: steps.check.outputs.exists == 'false'
+        shell: bash
+        run: |
+          TAG="v${{ steps.version.outputs.number }}"
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Draft $TAG already exists; uploading into it."
+          else
+            gh release create "$TAG" --repo "${{ github.repository }}" --draft \
+              --title "${{ steps.version.outputs.number }}" --target "${{ github.sha }}" \
+              --notes "$(git log -1 --pretty=%B)"
+          fi
+
+      - name: Build installer and upload to the draft release
         if: steps.check.outputs.exists == 'false'
         run: npx electron-builder --win nsis --publish always
 
@@ -67,5 +82,12 @@ jobs:
         shell: bash
         run: |
           TAG="v${{ steps.version.outputs.number }}"
+          # never publish a release installed copies can't update from
+          ASSETS=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets -q '.assets[].name')
+          echo "Files on $TAG:"; echo "$ASSETS"
+          if ! echo "$ASSETS" | grep -qx 'latest.yml' || ! echo "$ASSETS" | grep -q '\.exe$'; then
+            echo "::error::The installer or latest.yml is missing from $TAG, so it was not published."
+            exit 1
+          fi
           gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest --target "${{ github.sha }}"
           echo "Published $TAG: https://github.com/${{ github.repository }}/releases/tag/$TAG"
