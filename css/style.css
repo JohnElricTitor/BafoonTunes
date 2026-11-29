@@ -1031,14 +1031,39 @@ body.resizing .split-v ~ *, body.resizing iframe { pointer-events: none; }
 .timeline:fullscreen { background: #111116; }
 .library:fullscreen { width: 100vw; }
 
-/* ---------------- Instrument pop-out window (panels.js) ---------------- */
-body.popout { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); }
-body.popout .device { height: 100vh !important; justify-content: center; }
-body.popout .split-h, body.popout .pc-fold, body.popout .dev-label { display: none !important; }
-body.popout .teach-bar { top: 8px; }
-body.popping, body.popping * { cursor: grabbing !important; }
-.device-placeholder {
-  flex: none; height: 50px; display: flex; align-items: center; justify-content: center; gap: 14px;
-  border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px;
+/* ---------------- Torn-off instrument windows (tearoff.js) ---------------- */
+body.popout { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); }
+.po-head {
+  flex: none; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.stage.instrument-popped .timeline { flex: 1; }
+.po-tab {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel3); color: var(--text);
+  font: 600 12.5px "Segoe UI", system-ui, sans-serif; padding: 6px 14px; cursor: grab;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.po-hint { flex: 1; font-size: 12px; color: var(--muted); }
+.inst-view.torn {
+  --dev-chrome: 46px;
+  flex: 1; min-height: 0; justify-content: center; padding: 8px 16px; box-sizing: border-box;
+}
+body.popout .teach-bar { top: 8px; }
+
+/* dragging a tab out of the bar */
+.inst-tabs [data-inst] { touch-action: none; }
+body.tab-dragging, body.tab-dragging * { cursor: grabbing !important; user-select: none !important; }
+.tab-ghost {
+  position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -60%);
+  padding: 7px 16px; border-radius: 9px; font: 600 12.5px "Segoe UI", system-ui, sans-serif;
+  background: var(--panel3); color: var(--text); border: 1px solid #4a4a58; box-shadow: 0 10px 30px #000a;
+  opacity: .75; transition: opacity .12s, box-shadow .12s;
+}
+.tab-ghost.ready { opacity: 1; box-shadow: 0 0 0 2px var(--accent), 0 14px 36px #000c; }
+/* a torn-off tab being dragged back over the main window */
+.inst-tabs.dock-target { box-shadow: 0 0 0 2px var(--accent), 0 0 18px #ff3b4e88; }
+.inst-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 160px; color: var(--muted); font-size: 13px; text-align: center;
+}
+.inst-empty b { color: var(--text); font-size: 14px; }
+.inst-empty.hidden { display: none; }

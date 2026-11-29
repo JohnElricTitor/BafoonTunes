@@ -52,7 +52,8 @@ export function initPanels() {
     ctl.querySelector('.pc-full').onclick = e => { e.stopPropagation(); toggleFullscreen(p); };
     ctl.querySelector('.pc-fold').onclick = e => { e.stopPropagation(); setCollapsed(p, !ui.collapsed[p]); };
   }
-  initPopOut(document.querySelector('.panel-ctl[data-panel="instrument"] .pc-pop'));
+  // ⧉ tears the showing instrument off into its own window (tearoff.js); dragging its tab out does too
+  document.querySelector('.panel-ctl[data-panel="instrument"] .pc-pop').onclick = e => { e.stopPropagation(); emit('popoutCurrent'); };
   document.querySelector('.panel-rail[data-panel="library"]').onclick = () => setCollapsed('library', false);
   // a collapsed Layers / Instrument bar opens again when clicked
   for (const p of ['layers', 'instrument']) {
@@ -124,97 +125,7 @@ function toggleFullscreen(p) {
   el[p].requestFullscreen?.().catch(() => emit('toast', 'Fullscreen is not available here.'));
 }
 
-// ---------------------------------------------------------------- pop-out window
-// The instrument can live in its own window (another screen, say): click ⧉, or drag ⧉ out past
-// the edge of the app. The real instrument moves there (it keeps playing, recording and taking
-// MIDI); closing that window brings it back.
 
-let pop = null; // { win, placeholder, ro, mo, timer }
-export const popoutDoc = () => (pop && !pop.win.closed ? pop.win.document : null);
-export const isPoppedOut = () => !!pop;
-
-function initPopOut(btn) {
-  let start = null, done = false;
-  btn.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    if (pop) return; // ⧉ in the pop-out brings it back (click)
-    e.preventDefault();
-    try { btn.setPointerCapture(e.pointerId); } catch { /* */ }
-    start = { x: e.clientX, y: e.clientY };
-    done = false;
-    document.body.classList.add('popping');
-  });
-  btn.addEventListener('pointermove', e => {
-    if (!start || done) return;
-    const outside = e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight;
-    if (outside) { done = true; start = null; document.body.classList.remove('popping'); popOut({ x: e.screenX, y: e.screenY }); }
-  });
-  const end = () => {
-    document.body.classList.remove('popping');
-    if (start && !done) popOut(); // a plain click
-    start = null;
-  };
-  btn.addEventListener('pointerup', e => { if (pop && !start) { popIn(); return; } end(e); });
-  btn.addEventListener('pointercancel', () => { start = null; document.body.classList.remove('popping'); });
-}
-
-function popOut(at) {
-  if (pop) { pop.win.focus(); return; }
-  const dev = el.instrument;
-  if (document.fullscreenElement) document.exitFullscreen?.();
-  if (ui.collapsed.instrument) setCollapsed('instrument', false);
-  const r = dev.getBoundingClientRect();
-  const w = Math.round(Math.max(700, r.width)), h = Math.round(Math.max(460, r.height));
-  const left = Math.round(at ? at.x - w / 2 : screenX + (outerWidth - w) / 2);
-  const top = Math.round(at ? at.y - 24 : screenY + 90);
-  const win = open('', 'bafoons-instrument', `popup,width=${w},height=${h},left=${left},top=${top}`);
-  if (!win) { emit('toast', 'The pop-out window was blocked. Allow pop-ups for BafoonsTunes and try again.'); return; }
-
-  const d = win.document;
-  d.open();
-  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Instrument · BafoonsTunes</title></head><body class="popout"></body></html>');
-  d.close();
-  for (const s of document.querySelectorAll('link[rel="stylesheet"], style, link[rel="icon"]')) {
-    const c = d.importNode(s, true);
-    if (s.href) c.href = s.href; // absolute, so it loads in the new window
-    d.head.appendChild(c);
-  }
-
-  const placeholder = document.createElement('section');
-  placeholder.className = 'device-placeholder';
-  placeholder.innerHTML = '<span>🎹 The instrument is in its own window.</span><button class="btn small">Bring it back</button>';
-  placeholder.querySelector('button').onclick = () => popIn();
-  dev.replaceWith(placeholder);
-  d.body.appendChild(dev); // moves the real instrument (everything keeps working)
-
-  const syncBody = () => { d.body.className = `popout ${document.body.className}`; };
-  syncBody();
-  const mo = new MutationObserver(syncBody); // drag highlights etc. follow along
-  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  const ro = new win.ResizeObserver(() => dev.style.setProperty('--dev-h', `${dev.clientHeight}px`));
-  ro.observe(dev);
-  d.addEventListener('fullscreenchange', renderButtons);
-  win.addEventListener('pagehide', () => popIn());
-  const timer = setInterval(() => { if (win.closed) popIn(); }, 500); // in case pagehide didn't fire
-  pop = { win, placeholder, ro, mo, timer };
-  apply();
-  emit('popout', win); // keyboard shortcuts and key releases listen in the new window too
-  win.focus();
-}
-
-function popIn() {
-  if (!pop) return;
-  const { win, placeholder, ro, mo, timer } = pop;
-  pop = null;
-  clearInterval(timer);
-  ro.disconnect();
-  mo.disconnect();
-  placeholder.replaceWith(el.instrument);
-  try { if (!win.closed) win.close(); } catch { /* */ }
-  apply();
-  emit('popout', null);
-}
-addEventListener('beforeunload', () => { try { pop?.win.close(); } catch { /* */ } });
 
 function apply(persist = true) {
   const c = ui.collapsed;
@@ -224,9 +135,8 @@ function apply(persist = true) {
   el.instrument.classList.toggle('collapsed', c.instrument);
   el.stage.classList.toggle('layers-collapsed', c.layers);
   el.stage.classList.toggle('instrument-collapsed', c.instrument);
-  el.stage.classList.toggle('instrument-popped', !!pop);
   // the instrument's height: fixed (resizable) when both areas are open, otherwise it fills
-  el.instrument.style.height = pop || c.layers || c.instrument ? '' : `${clampDevH(ui.devH ?? defaultDevH())}px`;
+  el.instrument.style.height = c.layers || c.instrument ? '' : `${clampDevH(ui.devH ?? defaultDevH())}px`;
   renderButtons();
   if (persist) save();
   emit('panels');
@@ -242,11 +152,11 @@ function renderButtons() {
     full.title = isFull ? `Leave fullscreen (Esc)` : `Show ${NAMES[p]} fullscreen`;
     fold.textContent = ui.collapsed[p] ? ICON.expand[p] : ICON.collapse[p];
     fold.title = ui.collapsed[p] ? `Show ${NAMES[p]}` : `Collapse ${NAMES[p]}`;
-    fold.classList.toggle('hidden', isFull || (p === 'instrument' && !!pop));
+    fold.classList.toggle('hidden', isFull);
     const popBtn = ctl.querySelector('.pc-pop');
     if (popBtn) {
-      popBtn.innerHTML = pop ? ICON.popIn : ICON.popOut;
-      popBtn.title = pop ? 'Bring the instrument back into the main window' : 'Pop the instrument out into its own window (click, or drag it out past the edge of the app)';
+      popBtn.innerHTML = ICON.popOut;
+      popBtn.title = 'Give this instrument its own window (or drag its tab out)';
     }
   }
 }

@@ -231,12 +231,12 @@ function createWindow() {
 
   // Links (sound credits) open in the normal browser; never navigate the app window away.
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
-    // the instrument's pop-out window (a blank page the app fills itself; nothing is loaded)
-    if (frameName === 'bafoons-instrument' && (url === 'about:blank' || url === '')) {
+    // an instrument torn off into its own window (a blank page the app fills itself; nothing is loaded)
+    if (/^bafoons-inst-/.test(frameName) && (url === 'about:blank' || url === '')) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          title: 'Instrument · BafoonsTunes', backgroundColor: '#0e0e12', autoHideMenuBar: true,
+          title: 'BafoonsTunes', backgroundColor: '#0e0e12', autoHideMenuBar: true,
           minWidth: 520, minHeight: 340, icon: path.join(APP_DIR, 'build', 'icon.png'),
         },
       };

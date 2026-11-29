@@ -12,12 +12,13 @@ import { buildTracks } from './tracks.js';
 import { renderMix, encodeWav, encodeMp3, saveBlob } from './exporter.js';
 import { initAutosave, restoreAutosave, newProject, saveProject, openProject, openProjectText, preloadProjectSounds } from './project.js';
 import { openSettings } from './settings.js';
-import { buildOmnichord, initInstrumentTabs, stopOmni } from './omnichord.js';
+import { buildOmnichord, stopOmni } from './omnichord.js';
 import { registerOmniSounds } from './omni-sounds.js';
-import { initPanels, popoutDoc } from './panels.js';
+import { initPanels } from './panels.js';
+import { initInstrumentTabs, findInWindows } from './tearoff.js';
 
 // (the instrument area may be in its pop-out window: look there too)
-const $ = id => document.getElementById(id) || popoutDoc()?.getElementById(id) || null;
+const $ = id => document.getElementById(id) || findInWindows(id) || null;
 
 // ---------------------------------------------------------------- boot
 
