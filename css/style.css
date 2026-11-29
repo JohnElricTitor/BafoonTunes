@@ -360,6 +360,176 @@ body.dragging-effect .lane .lane-body { outline: 1px dashed #63e6be66; outline-o
 .strip .strip-sync:hover { background: #3a3a41; color: #fff; }
 .kbd-hint { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 
+/* ---------------- Instrument tabs (MPK mini / Omnichord) ---------------- */
+.inst-tabs {
+  display: flex; gap: 3px; padding: 3px; margin: -6px 0 10px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+}
+.inst-tabs button {
+  border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 12.5px;
+  padding: 5px 16px; border-radius: 7px; cursor: pointer;
+}
+.inst-tabs button:hover { color: var(--text); background: #ffffff08; }
+.inst-tabs button.on { background: var(--panel3); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.inst-view { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.inst-view.hidden { display: none; }
+/* switching tabs: the old instrument slides out one way while the new one slides in from the other */
+.inst-stage { position: relative; width: 100%; }
+.inst-stage.sliding { overflow-x: clip; overflow-clip-margin: 3cqw; }
+.inst-view.slide-out { position: absolute; top: 0; left: 0; pointer-events: none; }
+.inst-view.slide-out.to-left { animation: instOutLeft .38s cubic-bezier(.55, 0, .45, 1) forwards; }
+.inst-view.slide-out.to-right { animation: instOutRight .38s cubic-bezier(.55, 0, .45, 1) forwards; }
+.inst-view.slide-in.from-right { animation: instInRight .38s cubic-bezier(.55, 0, .45, 1); }
+.inst-view.slide-in.from-left { animation: instInLeft .38s cubic-bezier(.55, 0, .45, 1); }
+@keyframes instOutLeft { to { transform: translateX(-105%); opacity: 0; } }
+@keyframes instOutRight { to { transform: translateX(105%); opacity: 0; } }
+@keyframes instInRight { from { transform: translateX(105%); opacity: 0; } }
+@keyframes instInLeft { from { transform: translateX(-105%); opacity: 0; } }
+
+/* ---------------- Omnichord ---------------- */
+.omni {
+  container-type: inline-size;
+  width: min(1000px, 100%, calc((100vh - 58px) * 0.55 * 1.795));
+  aspect-ratio: 1580 / 880;
+  display: grid; grid-template-columns: 24% 1fr 13%; gap: 1.4cqw;
+  padding: 1.6cqw; border-radius: 1.4cqw;
+  background: linear-gradient(180deg, #24242b, #1a1a20);
+  box-shadow: 0 2.4cqw 4cqw -1cqw #000c, 0 0 0 1px #000, inset 0 1px 0 #ffffff12;
+  user-select: none; touch-action: none;
+}
+.omni-grid {
+  display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(7, 1fr); gap: .7cqw;
+  border-radius: .8cqw; outline-offset: .5cqw;
+}
+.omni-btn {
+  border: 0; border-radius: .6cqw; padding: 0; min-width: 0; cursor: pointer;
+  font: 600 1.05cqw/1 "Segoe UI", system-ui, sans-serif; color: hsl(var(--h) 60% 82%);
+  background: hsl(var(--h) 55% 21%);
+  box-shadow: inset 0 -.25cqw 0 hsl(var(--h) 55% 14%);
+  transition: background .08s, transform .05s;
+}
+.omni-btn:hover { background: hsl(var(--h) 55% 27%); }
+.omni-btn.current { outline: .2cqw solid hsl(var(--h) 80% 70%); outline-offset: -.2cqw; }
+.omni-btn.down { background: hsl(var(--h) 65% 45%); color: #fff; transform: translateY(.15cqw); box-shadow: 0 0 1.6cqw hsl(var(--h) 80% 50% / .6); }
+.omni-plate {
+  position: relative; border-radius: .9cqw; cursor: ns-resize; overflow: hidden;
+  background: linear-gradient(90deg, #2d2d35, #3a3a44 50%, #2d2d35);
+  box-shadow: inset 0 0 0 1px #ffffff14, inset 0 .4cqw 1.2cqw #0008;
+}
+/* strum keys: 13 stacked blocks in the current chord's colour (--ch); a struck key lights up */
+.omni-plate { --ch: 0; }
+.omni-strings { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .5cqw; padding: .7cqw; }
+.omni-string {
+  flex: 1; border-radius: .6cqw;
+  background: hsl(var(--ch) 35% 24%); box-shadow: inset 0 -.2cqw 0 hsl(var(--ch) 40% 16%);
+  transition: background .25s;
+}
+.omni-plate.on .omni-string { background: hsl(var(--ch) 45% 30%); }
+.omni-string.hit { animation: omniKey .45s ease-out; }
+@keyframes omniKey { 0% { background: hsl(var(--ch) 85% 68%); box-shadow: 0 0 1.4cqw hsl(var(--ch) 90% 60%); } }
+.omni-grid.drop-hover, .omni-plate.drop-hover { outline: .3cqw solid #fff; }
+
+/* Left column: the screen, the volume knobs, the hardware buttons */
+.omni-side { display: flex; flex-direction: column; gap: 1.2cqw; min-width: 0; min-height: 0; }
+
+/* --- the display: a dark glass screen with glowing green characters --- */
+.omni-screen {
+  --ink: #8dffc4; --dim: #8dffc426; --glass: #04110b;
+  position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none;
+  display: flex; flex-direction: column; gap: .45cqw;
+  padding: 1cqw 1.1cqw; border-radius: .9cqw;
+  background:
+    radial-gradient(120% 80% at 30% 0%, #0d2a1c 0%, var(--glass) 60%),
+    var(--glass);
+  border: .3cqw solid #0a0a0d;
+  box-shadow: 0 0 0 .12cqw #2c2c34, inset 0 0 1.6cqw #000, inset 0 .2cqw .6cqw #000c;
+  color: var(--ink); text-shadow: 0 0 .45cqw #3dff9a88;
+  font: 600 1.3cqw/1.25 "Cascadia Mono", "Consolas", "Courier New", monospace; letter-spacing: .05cqw;
+}
+.omni-screen::after { /* scanlines + a faint glass glare */
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    repeating-linear-gradient(0deg, #0000 0 .18cqw, #0006 .18cqw .3cqw),
+    linear-gradient(160deg, #ffffff10 0%, #0000 35%);
+}
+.omni-screen:focus-visible { box-shadow: 0 0 0 .2cqw #8dffc4aa, inset 0 0 1.6cqw #000; }
+.scr-head { display: flex; align-items: center; justify-content: space-between; font-size: 1cqw; letter-spacing: .2cqw; opacity: .85; }
+.scr-beats { display: flex; gap: .45cqw; }
+.scr-beats i { width: .75cqw; height: .75cqw; border-radius: 50%; border: .1cqw solid var(--ink); opacity: .45; }
+.scr-beats i.on { background: var(--ink); opacity: 1; box-shadow: 0 0 .7cqw var(--ink); }
+.scr-chord {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .6cqw;
+  border-top: .1cqw solid var(--dim); border-bottom: .1cqw solid var(--dim); padding: .35cqw 0 .25cqw;
+}
+.scr-chord b { font-size: 3.8cqw; line-height: 1; letter-spacing: 0; }
+.scr-chord span { font-size: .95cqw; opacity: .6; }
+.scr-chord.on span { opacity: 1; animation: scrBlink 1s steps(2) infinite; }
+@keyframes scrBlink { 50% { opacity: .35; } }
+.scr-rows { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: .2cqw; }
+.scr-row {
+  display: grid; grid-template-columns: 6.4cqw 1.6cqw 1fr 1.6cqw; align-items: center;
+  padding: .55cqw .4cqw; border-radius: .3cqw; cursor: pointer;
+}
+.scr-row.sel { background: var(--ink); color: var(--glass); text-shadow: none; }
+.scr-label { font-size: 1cqw; opacity: .75; }
+.scr-val { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.scr-arrow {
+  border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; font-size: 1cqw;
+  opacity: .55; text-shadow: inherit;
+}
+.scr-arrow:hover { opacity: 1; }
+.scr-foot { font-size: 1cqw; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scr-foot.flash { opacity: 1; }
+
+/* --- the volume knobs --- */
+.omni-knobs { display: flex; justify-content: space-around; }
+.omni-knob {
+  display: flex; flex-direction: column; align-items: center; gap: .45cqw; cursor: ns-resize; touch-action: none;
+  font: 700 .78cqw "Segoe UI", system-ui, sans-serif; letter-spacing: .1cqw; color: #a9a9b6;
+}
+.knob-ring { /* the lit arc shows the value */
+  --fill: 135deg;
+  width: 4.6cqw; height: 4.6cqw; border-radius: 50%; padding: .35cqw;
+  background: conic-gradient(from -135deg, var(--arc, #8dffc4) var(--fill), var(--track, #2a2a31) var(--fill) 270deg, transparent 270deg);
+  box-shadow: 0 0 .6cqw #0008;
+}
+.knob-cap {
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5a5a63, #26262c 60%, #17171b);
+  box-shadow: 0 .25cqw .5cqw #000c, inset 0 .1cqw .1cqw #ffffff26;
+}
+.knob-cap i { position: absolute; left: 50%; top: 10%; width: .32cqw; height: 32%; margin-left: -.16cqw; border-radius: .2cqw; background: #f1f1f4; }
+.omni-knob:hover .knob-cap, .omni-knob.turning .knob-cap { background: radial-gradient(circle at 35% 30%, #6a6a74, #2b2b32 60%, #19191d); }
+
+/* --- hardware buttons: RHYTHM (with LED) and the FX flip switch --- */
+.omni-hw { display: flex; gap: .9cqw; align-items: stretch; }
+.hw-btn, .hw-toggle {
+  display: flex; align-items: center; justify-content: center; gap: .6cqw; cursor: pointer;
+  border: .12cqw solid #0b0b0e; border-radius: .6cqw; color: #d7d7de;
+  font: 800 .9cqw "Segoe UI", system-ui, sans-serif; letter-spacing: .15cqw;
+  background: linear-gradient(180deg, #3a3a42, #26262c);
+  box-shadow: 0 .3cqw 0 #0e0e11, inset 0 .1cqw 0 #ffffff1f;
+  transition: transform .05s, box-shadow .05s;
+}
+.hw-btn { flex: 1; padding: .9cqw .6cqw; }
+.hw-btn:active { transform: translateY(.25cqw); box-shadow: 0 .05cqw 0 #0e0e11, inset 0 .1cqw 0 #ffffff1f; }
+.led { width: .8cqw; height: .8cqw; border-radius: 50%; background: #3a1418; box-shadow: inset 0 .1cqw .15cqw #000a; flex: none; }
+.hw-btn.on .led { background: var(--led-a, #ff4757); box-shadow: 0 0 .8cqw var(--led-a, #ff4757), inset 0 -.1cqw .1cqw #fff6; }
+.hw-toggle { padding: .5cqw .8cqw; gap: .55cqw; }
+.sw-slot {
+  position: relative; width: 1.5cqw; height: 2.8cqw; border-radius: .75cqw;
+  background: #0b0b0e; box-shadow: inset 0 .15cqw .3cqw #000;
+}
+.sw-lever { /* the bat-handle: up = ON, down = OFF */
+  position: absolute; left: .17cqw; width: 1.16cqw; height: 1.16cqw; border-radius: 50%; top: 1.47cqw;
+  background: radial-gradient(circle at 35% 30%, #f4f4f6, #a7a7b0 60%, #6c6c75);
+  box-shadow: 0 .15cqw .3cqw #000c; transition: top .12s cubic-bezier(.3, 1.6, .5, 1);
+}
+.hw-toggle.on .sw-lever { top: .17cqw; }
+.sw-states { display: flex; flex-direction: column; justify-content: space-between; height: 2.8cqw; font-size: .62cqw; color: #77777f; }
+.hw-toggle.on .sw-states b:first-child, .hw-toggle:not(.on) .sw-states b:last-child { color: #e6e6ea; }
+.hw-toggle.on .led { background: var(--led-b, #8dffc4); box-shadow: 0 0 .8cqw var(--led-b, #8dffc4), inset 0 -.1cqw .1cqw #fff6; }
+
 .mpk {
   --red: #c4142b;
   container-type: inline-size;
@@ -644,3 +814,160 @@ body.dragging-oneshot .strip { outline: .25cqw dashed #ffffff55; outline-offset:
   .brand { display: none; }
   .settings { gap: 5px; }
 }
+
+/* =====================================================================
+   Omnichord themes (THEME on its screen). Original cozy designs:
+   Island, Blossom, Starry (the plain dark look above is the base they restyle).
+   ===================================================================== */
+.omni:not(.th-classic) {
+  --round: "Nunito", "Quicksand", "Varela Round", "Segoe UI Rounded", "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+}
+.omni:not(.th-classic) .omni-btn,
+.omni:not(.th-classic) .omni-knob,
+.omni:not(.th-classic) .hw-btn,
+.omni:not(.th-classic) .hw-toggle,
+.omni:not(.th-classic) .omni-screen { font-family: var(--round); font-weight: 800; letter-spacing: .03cqw; }
+.omni:not(.th-classic) .omni-screen::after { background: none; }
+.omni:not(.th-classic) .omni-btn { border-radius: 1.3cqw; font-weight: 800; }
+.omni:not(.th-classic) .hw-btn, .omni:not(.th-classic) .hw-toggle { border-radius: 1.4cqw; border-width: .18cqw; }
+.omni:not(.th-classic) .scr-row { border-radius: 1cqw; }
+.omni:not(.th-classic) .scr-beats i { border: 0; width: auto; height: auto; font-style: normal; font-size: 1.1cqw; line-height: 1; opacity: .3; box-shadow: none; background: none; transition: transform .1s; }
+.omni:not(.th-classic) .scr-beats i.on { opacity: 1; transform: scale(1.3); background: none; box-shadow: none; }
+.omni:not(.th-classic) .knob-cap i { width: .55cqw; height: 30%; margin-left: -.275cqw; border-radius: .4cqw; }
+
+/* ---------- 1. Island Morning: cream sand, mint leaves, sky-blue strum plate ---------- */
+.omni.th-island {
+  --arc: #5fbf8f; --track: #e6dcc4; --led-a: #ff8a8a; --led-b: #5fd39a;
+  background:
+    radial-gradient(circle, #efe3c6 .12cqw, transparent .16cqw) 0 0 / 1.8cqw 1.8cqw,
+    linear-gradient(180deg, #fffaf0, #fbf1dc);
+  border: .4cqw solid #8fd3ae; border-radius: 2.6cqw;
+  box-shadow: 0 1.6cqw 3cqw -1cqw #0007, inset 0 -.5cqw 0 #ecdcb8;
+}
+.omni.th-island .omni-btn {
+  background: hsl(var(--h) 72% 83%); color: hsl(var(--h) 45% 30%);
+  box-shadow: inset 0 -.4cqw 0 hsl(var(--h) 52% 70%), 0 .15cqw .2cqw #0001;
+}
+.omni.th-island .omni-btn:hover { background: hsl(var(--h) 78% 88%); }
+.omni.th-island .omni-btn.current { outline: .25cqw solid #fff; box-shadow: inset 0 -.4cqw 0 hsl(var(--h) 52% 70%), 0 0 0 .45cqw hsl(var(--h) 60% 60%); }
+.omni.th-island .omni-btn.down { background: hsl(var(--h) 80% 72%); color: #fff; transform: translateY(.25cqw); box-shadow: inset 0 -.15cqw 0 hsl(var(--h) 52% 60%), 0 0 1.4cqw hsl(var(--h) 80% 70%); }
+.omni.th-island .omni-screen {
+  --ink: #3f7a5a; --dim: #3f7a5a30; --glass: #e7f7ee;
+  background: radial-gradient(120% 90% at 20% 0%, #f6fffa, #dff3e8);
+  border: .35cqw solid #8fd3ae; border-radius: 1.8cqw; text-shadow: none;
+  box-shadow: inset 0 .2cqw .5cqw #3f7a5a22, 0 .3cqw 0 #6fbf95;
+}
+.omni.th-island .scr-brand::before { content: "🍃 "; }
+.omni.th-island .scr-beats i::before { content: "●"; color: #5fbf8f; }
+.omni.th-island .scr-row.sel { background: #5fbf8f; color: #fffdf6; }
+.omni.th-island .knob-cap { background: radial-gradient(circle at 35% 30%, #fffdf7, #f3e7cc 65%, #e2d2ad); box-shadow: 0 .3cqw 0 #d6c39b, 0 .4cqw .6cqw #0002; }
+.omni.th-island .knob-cap i { background: #5fbf8f; }
+.omni.th-island .omni-knob { color: #8a7650; }
+.omni.th-island .hw-btn, .omni.th-island .hw-toggle { background: linear-gradient(180deg, #fffaf0, #f4e6c8); color: #7a6342; border-color: #e0cda4; box-shadow: 0 .35cqw 0 #d9c49a; }
+.omni.th-island .sw-slot { background: #e9dcbd; box-shadow: inset 0 .15cqw .3cqw #b9a57d; }
+.omni.th-island .sw-lever { background: radial-gradient(circle at 35% 30%, #c9f2dc, #6fcf9f 70%); }
+.omni.th-island .sw-states { color: #c1ad85; }
+.omni.th-island .hw-toggle.on .sw-states b:first-child, .omni.th-island .hw-toggle:not(.on) .sw-states b:last-child { color: #5a4a2e; }
+.omni.th-island .omni-plate {
+  background:
+    radial-gradient(ellipse 60% 20% at 50% 105%, #fff7 0, transparent 70%),
+    linear-gradient(180deg, #9fdcff 0%, #c9edff 55%, #e9f8ff 100%);
+  border-radius: 1.8cqw; box-shadow: inset 0 0 0 .3cqw #fff9, 0 .3cqw 0 #8cc9e8;
+}
+
+/* ---------- 2. Blossom: petal pink, lavender, hearts ---------- */
+.omni.th-blossom {
+  --arc: #ff86b4; --track: #f6d7e4; --led-a: #ff6fa3; --led-b: #b48cff;
+  background:
+    radial-gradient(circle at 25% 30%, #ffd6e6 0 .35cqw, transparent .4cqw) 0 0 / 5cqw 5cqw,
+    radial-gradient(circle at 70% 75%, #f3e0ff 0 .3cqw, transparent .35cqw) 0 0 / 5cqw 5cqw,
+    linear-gradient(180deg, #fff6fa, #ffeef6);
+  border: .4cqw solid #f7a8c8; border-radius: 2.8cqw;
+  box-shadow: 0 1.6cqw 3cqw -1cqw #0006, inset 0 -.5cqw 0 #f9d3e3;
+}
+.omni.th-blossom .omni-btn {
+  --bh: calc(var(--h) * .35 + 300);
+  background: hsl(var(--bh) 75% 88%); color: hsl(var(--bh) 40% 38%);
+  box-shadow: inset 0 -.4cqw 0 hsl(var(--bh) 55% 78%), 0 .15cqw .2cqw #0001;
+  border-radius: 50cqw;
+}
+.omni.th-blossom .omni-btn:hover { background: hsl(var(--bh) 85% 92%); }
+.omni.th-blossom .omni-btn.current { box-shadow: inset 0 -.4cqw 0 hsl(var(--bh) 55% 78%), 0 0 0 .3cqw #fff, 0 0 0 .55cqw #ff86b4; outline: 0; }
+.omni.th-blossom .omni-btn.down { background: #ff9cc2; color: #fff; transform: translateY(.25cqw) scale(.97); box-shadow: 0 0 1.6cqw #ffb3d0; }
+.omni.th-blossom .omni-screen {
+  --ink: #c2558a; --dim: #c2558a30; --glass: #fff7fb;
+  background: radial-gradient(120% 90% at 30% 0%, #ffffff, #ffeaf3);
+  border: .3cqw dashed #f7a8c8; border-radius: 2cqw; text-shadow: none;
+  box-shadow: 0 0 0 .3cqw #fff, 0 .35cqw 0 .3cqw #f4c0d6;
+}
+.omni.th-blossom .scr-brand::before { content: "🌸 "; }
+.omni.th-blossom .scr-beats i::before { content: "♥"; color: #ff6fa3; }
+.omni.th-blossom .scr-row.sel { background: #ffc2da; color: #8f2f5e; }
+.omni.th-blossom .knob-cap { background: radial-gradient(circle at 35% 30%, #ffffff, #fbe3ee 65%, #f2c9dc); box-shadow: 0 .3cqw 0 #f0b6cf, 0 .4cqw .6cqw #0002; }
+.omni.th-blossom .knob-cap i { background: #ff86b4; }
+.omni.th-blossom .omni-knob { color: #c2558a; }
+.omni.th-blossom .hw-btn, .omni.th-blossom .hw-toggle { background: linear-gradient(180deg, #ffffff, #ffe3ef); color: #b04a7c; border-color: #f7b6d1; box-shadow: 0 .35cqw 0 #f2b0cc; }
+.omni.th-blossom .sw-slot { background: #f6d1e1; box-shadow: inset 0 .15cqw .3cqw #d99ab6; }
+.omni.th-blossom .sw-lever { background: radial-gradient(circle at 35% 30%, #fff, #d4b8ff 70%); }
+.omni.th-blossom .sw-states { color: #e0a5c0; }
+.omni.th-blossom .hw-toggle.on .sw-states b:first-child, .omni.th-blossom .hw-toggle:not(.on) .sw-states b:last-child { color: #8f2f5e; }
+.omni.th-blossom .omni-plate {
+  background:
+    radial-gradient(circle at 30% 20%, #ffffffaa 0 .3cqw, transparent .35cqw) 0 0 / 3cqw 4cqw,
+    linear-gradient(180deg, #e9dbff, #ffe1ef);
+  border-radius: 2cqw; box-shadow: inset 0 0 0 .3cqw #fff, 0 .3cqw 0 #e8c6f0;
+}
+
+/* ---------- 3. Starry Night: navy sky, candy buttons, moon knobs, aurora strum plate ---------- */
+.omni.th-starry {
+  --arc: #ffe27a; --track: #2d3b6b; --led-a: #ff8fb1; --led-b: #ffe27a;
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0 .08cqw, transparent .12cqw) 0 0 / 6cqw 5cqw,
+    radial-gradient(circle at 70% 60%, #fffbe0 0 .1cqw, transparent .14cqw) 0 0 / 9cqw 7cqw,
+    radial-gradient(circle at 45% 85%, #cfe3ff 0 .07cqw, transparent .1cqw) 0 0 / 4cqw 6cqw,
+    linear-gradient(180deg, #1c2650, #283672);
+  border: .4cqw solid #46579a; border-radius: 2.4cqw;
+  box-shadow: 0 1.6cqw 3cqw -1cqw #000b, inset 0 0 2cqw #0006;
+}
+.omni.th-starry .omni-btn {
+  background: hsl(var(--h) 70% 80%); color: hsl(var(--h) 55% 24%);
+  box-shadow: inset 0 -.4cqw 0 hsl(var(--h) 45% 62%), 0 .2cqw .4cqw #0005;
+}
+.omni.th-starry .omni-btn:hover { background: hsl(var(--h) 80% 86%); }
+.omni.th-starry .omni-btn.current { outline: .25cqw solid #ffe27a; outline-offset: .05cqw; }
+.omni.th-starry .omni-btn.down { background: hsl(var(--h) 90% 88%); transform: translateY(.25cqw); box-shadow: 0 0 1.8cqw hsl(var(--h) 90% 75%), 0 0 .4cqw #fff; }
+.omni.th-starry .omni-screen {
+  --ink: #ffe27a; --dim: #ffe27a30; --glass: #0f173a;
+  background: radial-gradient(120% 90% at 30% 0%, #1b2756, #0d1433);
+  border: .3cqw solid #46579a; border-radius: 1.6cqw; text-shadow: 0 0 .5cqw #ffe27a66;
+  box-shadow: inset 0 0 1.2cqw #000a, 0 0 1cqw #7f8cff33;
+}
+.omni.th-starry .scr-brand::before { content: "⭐ "; }
+.omni.th-starry .scr-beats i::before { content: "★"; color: #ffe27a; }
+.omni.th-starry .scr-row.sel { background: #ffe27a; color: #1c2650; text-shadow: none; }
+.omni.th-starry .knob-cap { background: radial-gradient(circle at 35% 30%, #fffbe6, #f0dc8f 60%, #c9b464); box-shadow: 0 0 1cqw #ffe27a55, 0 .3cqw .5cqw #0007; }
+.omni.th-starry .knob-cap i { background: #283672; }
+.omni.th-starry .omni-knob { color: #cfd7ff; }
+.omni.th-starry .hw-btn, .omni.th-starry .hw-toggle { background: linear-gradient(180deg, #3a4a8a, #2a376c); color: #e8ecff; border-color: #16204a; box-shadow: 0 .35cqw 0 #141c40; }
+.omni.th-starry .sw-slot { background: #141c40; }
+.omni.th-starry .sw-lever { background: radial-gradient(circle at 35% 30%, #fffbe6, #e7cf72 70%); }
+.omni.th-starry .sw-states { color: #6f7cb8; }
+.omni.th-starry .hw-toggle.on .sw-states b:first-child, .omni.th-starry .hw-toggle:not(.on) .sw-states b:last-child { color: #fffbe6; }
+.omni.th-starry .omni-plate {
+  background: linear-gradient(180deg, #3e2f86 0%, #3c5fb0 40%, #3aa7b8 75%, #6fd3a2 100%);
+  border-radius: 1.6cqw; box-shadow: inset 0 0 1.2cqw #0006, 0 0 1.2cqw #6fd3a244;
+}
+
+/* strum keys per theme */
+.omni.th-island .omni-string { background: hsl(var(--ch) 75% 95% / .8); box-shadow: inset 0 -.25cqw 0 hsl(var(--ch) 45% 82% / .9), 0 .1cqw .2cqw #4f9cc422; border-radius: .9cqw; }
+.omni.th-island .omni-plate.on .omni-string { background: hsl(var(--ch) 80% 90% / .9); }
+.omni.th-island .omni-string.hit { animation: omniKeyIsland .45s ease-out; }
+@keyframes omniKeyIsland { 0% { background: #fff6b8; box-shadow: 0 0 1.4cqw #fff3a0, inset 0 -.25cqw 0 #f2d86c; } }
+.omni.th-blossom .omni-string { --kh: calc(var(--ch) * .35 + 300); background: hsl(var(--kh) 90% 97% / .85); box-shadow: inset 0 -.25cqw 0 hsl(var(--kh) 60% 85%); border-radius: 50cqw; }
+.omni.th-blossom .omni-plate.on .omni-string { background: hsl(var(--kh) 90% 93% / .9); }
+.omni.th-blossom .omni-string.hit { animation: omniKeyBlossom .45s ease-out; }
+@keyframes omniKeyBlossom { 0% { background: #ff9cc2; box-shadow: 0 0 1.4cqw #ffb3d0; } }
+.omni.th-starry .omni-string { background: hsl(var(--ch) 60% 70% / .22); box-shadow: inset 0 0 0 .1cqw #ffffff2a; border-radius: .7cqw; }
+.omni.th-starry .omni-plate.on .omni-string { background: hsl(var(--ch) 70% 75% / .32); }
+.omni.th-starry .omni-string.hit { animation: omniKeyStarry .45s ease-out; }
+@keyframes omniKeyStarry { 0% { background: #ffe27a; box-shadow: 0 0 1.6cqw #ffe27a; } }

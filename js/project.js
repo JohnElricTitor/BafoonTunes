@@ -4,6 +4,7 @@ import { engine, loadSound } from './engine.js';
 import { stop, resetTrackNodes } from './transport.js';
 import { saveBlob } from './exporter.js';
 import { effectInfo } from './effects.js';
+import { sanitizeOmni } from './omnichord.js';
 
 const AUTOSAVE = 'tunes.autosave';
 let fileHandle = null;
@@ -24,6 +25,7 @@ export function serialize() {
     pads: state.pads,
     padModes: state.padModes,
     knobs: state.knobs,
+    omni: state.omni,
     tracks: state.tracks.map(t => ({
       id: t.id, name: t.name, color: t.color, volume: t.volume, mute: t.mute, solo: t.solo,
       lengthBeats: t.lengthBeats,
@@ -54,6 +56,7 @@ export function applyProject(p) {
   state.pads = Array.from({ length: 16 }, (_, i) => (engine.sounds.has(p.pads?.[i]) ? p.pads[i] : null));
   state.padModes = Array.from({ length: 16 }, (_, i) => (['hold', 'full', 'loop', 'loopfull'].includes(p.padModes?.[i]) ? p.padModes[i] : null));
   state.knobs = KNOBS.map((k, i) => num(p.knobs?.[i], k.def, 0, 1));
+  state.omni = sanitizeOmni(p.omni);
   state.tracks = (p.tracks || []).map((t, i) => ({
     id: t.id || uid(),
     name: String(t.name || `Take ${i + 1}`),

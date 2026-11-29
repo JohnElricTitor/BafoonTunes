@@ -97,6 +97,12 @@
           <button class="btn small" id="teachSkip">Skip bank B</button>
           <button class="btn small" id="teachCancel">Cancel</button>
         </div>
+        <div class="inst-tabs" role="tablist" aria-label="Instrument">
+          <button role="tab" data-inst="mpk" class="on" title="Your MPK mini: pads, keys and knobs">MPK mini</button>
+          <button role="tab" data-inst="omni" title="Omnichord: play chords and strum them like a harp">Omnichord</button>
+        </div>
+        <div class="inst-stage">
+        <div class="inst-view" id="viewMpk">
         <div class="mpk" id="mpk"></div>
         <div class="kbd-hint">
           <span><kbd>A</kbd>–<kbd>;</kbd> play keys</span>
@@ -105,6 +111,17 @@
           <span><kbd>Space</kbd> play</span>
           <span><kbd>R</kbd> record</span>
           <span>Right-click a pad, key or knob for more</span>
+        </div>
+        </div>
+        <div class="inst-view hidden" id="viewOmni">
+          <div class="omni" id="omni"></div>
+          <div class="kbd-hint">
+            <span>Click a chord to play it (click again to stop), then drag across the strum plate</span>
+            <span>Drag an instrument onto the chords or plate to change its sound</span>
+            <span><kbd>Space</kbd> play</span>
+            <span><kbd>R</kbd> record</span>
+          </div>
+        </div>
         </div>
       </section>
     </main>
@@ -216,7 +233,7 @@
       <ol class="help-list">
         <li><b>Pick sounds.</b> Drag an instrument from the left onto the keyboard, or drag a drum onto a pad. Drag a whole kit onto the pads to fill all 8 at once.</li>
         <li><b>Play.</b> Use your MPK mini, click the pads and keys, or use your computer keyboard.</li>
-        <li><b>Record.</b> Your song is made of <b>layers</b>. Add one with <b>+ MPK layer</b> (notes from the MPK, pads and keys) or <b>+ Mic layer</b> (the microphone chosen at the top of this panel) under the last layer, click a layer to select it, then press <b>●</b>. Recording <b>replaces</b> what's in the selected layer, and each layer keeps looping, so you can build drums, then bass, then melody, then vocals. Click or drag along the top of the timeline to choose where playing and recording start.</li>
+        <li><b>Record.</b> Your song is made of <b>layers</b>. Add one with <b>+ Instrument layer</b> (notes you play on the MPK mini or the Omnichord) or <b>+ Mic layer</b> (the microphone chosen at the top of this panel) under the last layer, click a layer to select it, then press <b>●</b>. Recording <b>replaces</b> what's in the selected layer, and each layer keeps looping, so you can build drums, then bass, then melody, then vocals. Click or drag along the top of the timeline to choose where playing and recording start.</li>
         <li><b>Pads.</b> Right-click a pad to choose how it plays: <b>Play while held</b>, <b>Play full sound</b> (orange), <b>Loop while held</b> (purple) or <b>Loop full sound</b> (blue: press to start, press again to stop). To record your voice onto a pad, click the small <b>●</b> on it, then hold the pad while you sing or play and let go to finish.</li>
         <li><b>Mix.</b> Each track has mute (M), solo (S) and a volume slider. Drag an <b>Audio effect</b> (reverb, echo…) from the bottom of the left panel onto a layer, and click it on the layer to change how strong it is or remove it. The knobs K1–K8 shape the overall sound.</li>
         <li><b>Keep it.</b> Save writes a <code>.tunes</code> project file you can open later. Export makes an MP3 or WAV of your loop.</li>

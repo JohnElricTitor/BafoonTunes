@@ -14,6 +14,18 @@ export const K = { vibrato: 0, keysVol: 1, padsVol: 2, volume: 3, tone: 4, rever
 
 export const TRACK_COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#9775fa', '#f783ac'];
 
+// The Omnichord's settings (saved with the song).
+export const OMNI_DEFAULTS = {
+  chord: 'harp',   // chord voice: an Omnichord voice (harp/organ/vibes/guitar/strings) or a sound id (Custom)
+  strum: 'harp',   // strum plate voice, the same way
+  rhythm: 'rock',
+  kit: 'omni',     // the Omnichord's own drums, or 'acoustic' / 'electronic'
+  chordLevel: 1,   // 0..2; 1 = the Omnichord's own balance
+  strumLevel: 1,
+  drumLevel: 1,
+  fx: true,        // the Omnichord's echo + room
+};
+
 export function defaultProject() {
   return {
     name: 'My Song',
@@ -27,6 +39,7 @@ export function defaultProject() {
     pads: Array(16).fill(null), // bank A = 0..7, bank B = 8..15
     padModes: Array(16).fill(null), // null = auto (long sounds play while held), 'hold', or 'full'
     knobs: KNOBS.map(k => k.def),
+    omni: { ...OMNI_DEFAULTS },
     tracks: [],
   };
 }

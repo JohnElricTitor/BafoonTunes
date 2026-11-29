@@ -1,0 +1,11 @@
+BafoonsTunes uses two libraries from Another Machine's public library:
+
+  @amplib/sound-synthesis 0.2.0  - FM voices, drum synth and rhythm patterns (the Omnichord sounds)
+  @amplib/music-theory           - used by the above
+
+  https://github.com/another-machine/public-library
+  https://amplib.app/sound-synthesis
+
+Both are licensed under the Apache License 2.0 (see LICENSE in this folder).
+Change made for BafoonsTunes: in sound-synthesis.js the "@amplib/music-theory" import
+was pointed at ./music-theory.js so the browser can load it without a bundler.

@@ -1,6 +1,7 @@
 // Audio effects that can be dropped onto a layer (each with one "amount" from 0 to 1).
 // Built with plain Web Audio nodes, so they work the same live, in export and in
 // "save as sound" (offline rendering).
+import { TapeDelay, Reverb } from '../vendor/amplib/sound-synthesis.js';
 
 export const EFFECTS = [
   { type: 'reverb', name: 'Reverb', def: 0.4, color: '#74c0fc', hint: 'Adds space, like a room or hall' },
@@ -10,6 +11,7 @@ export const EFFECTS = [
   { type: 'distortion', name: 'Distortion', def: 0.4, color: '#ff6b6b', hint: 'Gritty, crunchy overdrive' },
   { type: 'lofi', name: 'Lo-fi', def: 0.5, color: '#a9e34b', hint: 'Bitcrusher: crunchy, old-video-game sound' },
   { type: 'chorus', name: 'Chorus', def: 0.5, color: '#63e6be', hint: 'Wide, shimmery doubling' },
+  { type: 'omnifx', name: 'Omnichord FX', def: 1, color: '#b197fc', hint: 'The Omnichord\'s echo and room, as on its FX switch' },
 ];
 export const effectInfo = type => EFFECTS.find(e => e.type === type);
 
@@ -97,6 +99,24 @@ function build(ctx, fx, bpm) {
       });
       wet.connect(output);
       return { input, output, set: a => put(wet.gain, a * 0.8), cleanup: () => lfos.forEach(l => { try { l.stop(); } catch { /* */ } }) };
+    }
+    case 'omnifx': {
+      // The Omnichord's effects (as on omnichord.amplib.app): a ping-pong tape echo feeding a
+      // small room, then a gentle top roll-off. 100% = the Omnichord's own setting.
+      const mix = ctx.createGain(), tone = ctx.createBiquadFilter();
+      const delay = new TapeDelay({ audioContext: ctx, destination: mix, timeMs: 250, feedback: 0.32, dampingHz: 3200, wet: 0, pingPong: true });
+      const room = new Reverb({ audioContext: ctx, destination: mix, decaySeconds: 1.6, wet: 0 });
+      input.connect(mix);
+      input.connect(delay.input);
+      input.connect(room.input);
+      delay.output.connect(room.input); // the repeats sit inside the room
+      tone.type = 'lowpass'; tone.frequency.value = 7000; tone.Q.value = 0.7;
+      mix.connect(tone).connect(output);
+      return {
+        input, output,
+        set: a => { put(delay.wetGain.gain, 0.32 * a); put(room.wetGain.gain, 0.26 * a); },
+        cleanup: () => { delay.disconnect(); room.disconnect(); },
+      };
     }
     default:
       input.connect(output);

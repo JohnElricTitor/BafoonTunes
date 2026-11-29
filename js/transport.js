@@ -308,10 +308,14 @@ function newRec(startBeat, endBeat, layer) {
 // What she hears is delayed by the output latency, so shift recorded hits back by it.
 const latency = () => engine.ctx.outputLatency || engine.ctx.baseLatency || 0;
 
-export function recordOn(key, ev) {
+/**
+ * A note started: add it to the take. `at` (audio-clock seconds) is for notes scheduled
+ * ahead of time (the Omnichord rhythm); live playing is shifted back by the output delay.
+ */
+export function recordOn(key, ev, at) {
   const rec = tp.rec;
   if (!rec || !tp.playing || rec.layer.kind === 'mic') return; // a mic layer records the mic, not notes
-  let a = currentBeat(engine.ctx.currentTime - latency());
+  let a = at === undefined ? currentBeat(engine.ctx.currentTime - latency()) : currentBeat(at);
   if (a < rec.startBeat - EARLY || a >= rec.endBeat) return;
   a = Math.max(a, rec.startBeat);
   let t = mod(a, rec.L);
@@ -325,13 +329,13 @@ export function recordOn(key, ev) {
   emit('recEvent');
 }
 
-export function recordOff(key) {
+export function recordOff(key, at) {
   const rec = tp.rec;
   if (!rec) return;
   const e = rec.held.get(key);
   if (!e) return;
   rec.held.delete(key);
-  const a = currentBeat(engine.ctx.currentTime - latency());
+  const a = at === undefined ? currentBeat(engine.ctx.currentTime - latency()) : currentBeat(at);
   e.d = Math.max(0.05, Math.min(rec.L, a - e._abs));
 }
 

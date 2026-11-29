@@ -7,7 +7,7 @@ export const engine = {
   kits: [],            // [{ id, name, sounds: [id] }]
   credits: [],
   fx: null,
-  keysBus: null, padsBus: null, tracksBus: null, clickBus: null,
+  keysBus: null, padsBus: null, tracksBus: null, omniBus: null, clickBus: null,
   lfoDepth: null,
 };
 
@@ -26,7 +26,8 @@ export function initAudio() {
   engine.keysBus = ctx.createGain();
   engine.padsBus = ctx.createGain();
   engine.tracksBus = ctx.createGain();
-  for (const b of [engine.keysBus, engine.padsBus, engine.tracksBus]) b.connect(engine.fx.input);
+  engine.omniBus = ctx.createGain(); // the Omnichord (chords, strums, rhythm)
+  for (const b of [engine.keysBus, engine.padsBus, engine.tracksBus, engine.omniBus]) b.connect(engine.fx.input);
   engine.clickBus = ctx.createGain();
   engine.clickBus.gain.value = 0.55;
   engine.clickBus.connect(ctx.destination);
@@ -158,8 +159,11 @@ export function loadSound(id) {
   if (s.loaded) return Promise.resolve(s);
   if (!soundLoads.has(id)) {
     const p = Promise.all(s.zones.map(async z => {
-      // built-in sounds come from a URL; imported ones from browser storage
-      z.buffer = z.load ? await engine.ctx.decodeAudioData(await z.load()) : await fetchBuffer(z.file);
+      // built-in sounds come from a URL; imported ones from browser storage; the Omnichord's
+      // are synthesized (rendered once, offline: see omni-sounds.js)
+      z.buffer = z.render ? await z.render(z)
+        : z.load ? await engine.ctx.decodeAudioData(await z.load())
+        : await fetchBuffer(z.file);
     }))
       .then(() => {
         if (Array.isArray(s.loop)) for (const z of s.zones) makeLoop(z, s.loop);
@@ -292,7 +296,7 @@ export function silenceAll() {
   previewVoice = null;
   const old = engine.fx;
   engine.fx = buildFx(ctx, ctx.destination);
-  for (const b of [engine.keysBus, engine.padsBus, engine.tracksBus]) {
+  for (const b of [engine.keysBus, engine.padsBus, engine.tracksBus, engine.omniBus]) {
     try { b.disconnect(old.input); } catch { /* */ }
     b.connect(engine.fx.input);
   }

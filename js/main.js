@@ -12,6 +12,8 @@ import { buildTracks } from './tracks.js';
 import { renderMix, encodeWav, encodeMp3, saveBlob } from './exporter.js';
 import { initAutosave, restoreAutosave, newProject, saveProject, openProject, openProjectText, preloadProjectSounds } from './project.js';
 import { openSettings } from './settings.js';
+import { buildOmnichord, initInstrumentTabs, stopOmni } from './omnichord.js';
+import { registerOmniSounds } from './omni-sounds.js';
 
 const $ = id => document.getElementById(id);
 
@@ -21,6 +23,7 @@ async function boot() {
   initAudio();
   try {
     await loadManifest();
+    registerOmniSounds(); // the Omnichord's synthesized voices and drums
   } catch (e) {
     $('loadMsg').textContent = 'Could not load the sounds. Start BafoonsTunes with "Start BafoonsTunes.bat" rather than opening index.html directly.';
     return;
@@ -28,6 +31,8 @@ async function boot() {
   await loadUserLibrary(); // your imported packs, before the saved session refers to them
   loadLayout();            // how sounds are organised in the side panel
   buildController($('mpk'));
+  buildOmnichord($('omni'));
+  initInstrumentTabs();
   buildLibrary();
   bindImport();
   buildTracks($('timeline'));
@@ -338,6 +343,7 @@ function stopEverything() {
   stop();
   allNotesOff();
   silenceAll();
+  stopOmni();
   rebuildAllEffects(); // layer echo / reverb tails too
 }
 const playOrStop = () => (tp.playing ? stopEverything() : play(false));

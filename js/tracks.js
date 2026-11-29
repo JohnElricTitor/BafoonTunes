@@ -1,6 +1,6 @@
 // Layers (track lanes) with waveforms, the ruler and the playhead.
 // Click a layer to select it: Record goes into the selected layer. "+ New layer" adds an
-// MPK layer (notes) or a Mic layer (audio from a microphone).
+// Instrument layer (notes from the MPK or Omnichord; kind 'mpk' in saved songs) or a Mic layer (audio from a microphone).
 import { state, emit, on, mod, drag } from './state.js';
 import { buildChain, effectInfo } from './effects.js';
 import { getSound, isPitched, loadSound, startVoice, releaseVoice } from './engine.js';
@@ -68,13 +68,13 @@ function syncLanes() {
   if (state.selectedLayer && !state.tracks.some(t => t.id === state.selectedLayer)) { state.selectedLayer = null; showSelection(); }
 }
 
-/** The card under the last layer: add an MPK layer (notes) or a Mic layer (audio). */
+/** The card under the last layer: add an Instrument layer (notes from the MPK or Omnichord) or a Mic layer (audio). */
 function makeNewCard() {
   const card = document.createElement('div');
   card.className = 'lane-new';
   card.innerHTML = `
     <div class="lane-new-text"><b>New layer</b><span>Add a layer, click it to select it, then press <span class="big-dot"></span> Record. Recording replaces what's in the selected layer.</span></div>
-    <button class="btn small" data-kind="mpk" title="A layer for notes from your MPK, pads and keys">+ MPK layer</button>
+    <button class="btn small" data-kind="mpk" title="A layer for notes you play on an instrument: the MPK mini (pads, keys) or the Omnichord">+ Instrument layer</button>
     <button class="btn small" data-kind="mic" title="A layer for audio from a microphone">+ Mic layer</button>`;
   card.querySelectorAll('button').forEach(b => { b.onclick = () => newLayer(b.dataset.kind); });
   return card;
@@ -95,7 +95,7 @@ function makeLane(tr) {
       <div class="lane-color" style="background:${tr.color}"></div>
       <div class="lane-main">
         <div class="lane-top">
-          <span class="lane-kind" title="${isMic ? 'Mic layer: records audio from a microphone' : 'MPK layer: records notes from your MPK, pads and keys'}">${isMic ? '🎙' : '🎹'}</span>
+          <span class="lane-kind" title="${isMic ? 'Mic layer: records audio from a microphone' : 'Instrument layer: records notes from the MPK mini or the Omnichord'}">${isMic ? '🎙' : '🎹'}</span>
           <input class="lane-name" spellcheck="false" maxlength="40">
           <button class="lane-btn mute" title="Mute">M</button>
           <button class="lane-btn solo" title="Solo (only hear this layer)">S</button>
@@ -196,7 +196,7 @@ function makeLane(tr) {
 
 // ---------------------------------------------------------------- audio effects on a layer
 
-function addEffect(tr, type) {
+function addEffect(tr, type, quiet = false) {
   const info = effectInfo(type);
   if (!info) return;
   tr.effects = tr.effects || [];
@@ -204,8 +204,11 @@ function addEffect(tr, type) {
   setLayerEffects(tr);
   renderFx(lanes.get(tr.id));
   emit('change');
-  emit('toast', `Added ${info.name} to “${tr.name}”. Click it on the layer to adjust or remove it.`);
+  if (!quiet) emit('toast', `Added ${info.name} to “${tr.name}”. Click it on the layer to adjust or remove it.`);
 }
+
+/** Add an effect to a layer from elsewhere (the Omnichord adds its FX to what it recorded). */
+export const addLayerEffect = (tr, type) => addEffect(tr, type, true);
 
 /** The effect chips over a layer's waveform. */
 function renderFx(lane) {
