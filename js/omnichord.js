@@ -170,7 +170,7 @@ function take(ev, { at, offAt, key = `o${++seq}`, drum = false } = {}) {
 
 function takeFinished() {
   const layer = takeInfo.layer;
-  if (!layer || tp.rec) return;
+  if (!layer || tp.rec?.layer === layer) return; // still recording into it (overdub moves on per pass)
   const drums = takeInfo.drums;
   takeInfo.layer = null;
   takeInfo.drums = false;
@@ -683,8 +683,10 @@ const INSTRUMENTS = ['mpk', 'omni'];
 const VIEW_ID = { mpk: 'viewMpk', omni: 'viewOmni' };
 
 export function initInstrumentTabs() {
-  const tabs = document.querySelectorAll('.inst-tabs [data-inst]');
-  const stage = document.querySelector('.inst-stage');
+  const dev = document.getElementById('panelInstrument'); // (it may later move to the pop-out window)
+  const tabs = dev.querySelectorAll('.inst-tabs [data-inst]');
+  const stage = dev.querySelector('.inst-stage');
+  const view = id => dev.querySelector(`#${id}`);
   let currentInst = null, finish = null;
 
   const show = (inst, animate) => {
@@ -695,15 +697,15 @@ export function initInstrumentTabs() {
       t.setAttribute('aria-selected', t.dataset.inst === inst);
     }
     // the MPK's status and Calibrate only matter on the MPK tab
-    document.querySelector('.device-status').classList.toggle('hidden', inst !== 'mpk');
+    dev.querySelector('.device-status').classList.toggle('hidden', inst !== 'mpk');
     if (inst === 'omni') preloadOmni();
     try { localStorage.setItem(TAB_KEY, inst); } catch { /* */ }
 
-    const incoming = document.getElementById(VIEW_ID[inst]);
-    const outgoing = currentInst && document.getElementById(VIEW_ID[currentInst]);
+    const incoming = view(VIEW_ID[inst]);
+    const outgoing = currentInst && view(VIEW_ID[currentInst]);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!animate || !outgoing || reduced) {
-      for (const k of INSTRUMENTS) document.getElementById(VIEW_ID[k]).classList.toggle('hidden', k !== inst);
+      for (const k of INSTRUMENTS) view(VIEW_ID[k]).classList.toggle('hidden', k !== inst);
       currentInst = inst;
       return;
     }

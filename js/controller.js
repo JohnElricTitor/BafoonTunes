@@ -76,6 +76,7 @@ export function buildController(root) {
     emit('toast', `Keys lined up${state.octave ? ` — your MPK is ${state.octave > 0 ? 'up' : 'down'} ${Math.abs(state.octave)} octave${Math.abs(state.octave) > 1 ? 's' : ''}` : ''}.`);
   });
   document.addEventListener('pointerup', releaseMouseNote);
+  on('popout', win => win?.document.addEventListener('pointerup', releaseMouseNote)); // the instrument in its own window
 }
 
 // ---------------------------------------------------------------- left side
@@ -209,7 +210,7 @@ function buildPads(root) {
         ...PAD_MODES.map(({ mode, label }) => ({ label, checked: current === mode, run: () => setMode(mode) })),
         '-',
         { label: 'Clear pad', danger: true, run: () => { state.pads[n] = null; state.padModes[n] = null; emit('assign'); emit('change'); } },
-      ]);
+      ], e.currentTarget.ownerDocument);
     });
 
     // drag a pad's sound to another pad

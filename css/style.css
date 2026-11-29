@@ -36,7 +36,7 @@ kbd {
 
 #app {
   display: grid;
-  grid-template-columns: 272px 1fr;
+  grid-template-columns: var(--lib-w, 272px) 1fr;
   grid-template-rows: 58px 1fr;
   height: 100vh;
 }
@@ -129,6 +129,7 @@ kbd {
 
 /* ---------------- Library ---------------- */
 .library {
+  position: relative; min-width: 0;
   background: var(--panel);
   border-right: 1px solid var(--line);
   display: flex; flex-direction: column; min-height: 0;
@@ -389,7 +390,7 @@ body.dragging-effect .lane .lane-body { outline: 1px dashed #63e6be66; outline-o
 /* ---------------- Omnichord ---------------- */
 .omni {
   container-type: inline-size;
-  width: min(1000px, 100%, calc((100vh - 58px) * 0.55 * 1.795));
+  width: min(1700px, 100%, calc((var(--dev-h, 560px) - var(--dev-chrome, 104px)) * 1.795)); /* fills its area's height (panels.js) */
   aspect-ratio: 1580 / 880;
   display: grid; grid-template-columns: 24% 1fr 13%; gap: 1.4cqw;
   padding: 1.6cqw; border-radius: 1.4cqw;
@@ -534,7 +535,7 @@ body.dragging-effect .lane .lane-body { outline: 1px dashed #63e6be66; outline-o
   --red: #c4142b;
   container-type: inline-size;
   position: relative;
-  width: min(1000px, 100%, calc((100vh - 58px) * 0.55 * 1.795));
+  width: min(1700px, 100%, calc((var(--dev-h, 560px) - var(--dev-chrome, 104px)) * 1.795)); /* fills its area's height (panels.js) */
   aspect-ratio: 1580 / 880;
   border-radius: 1.4cqw;
   background:
@@ -806,7 +807,6 @@ body.dragging-oneshot .strip { outline: .25cqw dashed #ffffff55; outline-offset:
   .topbar, .tb-left, .tb-center { column-gap: 10px; gap: 10px; }
 }
 @media (max-width: 1400px) {
-  #app { grid-template-columns: 236px 1fr; }
   .song-name { width: 120px; }
   .kbd-hint span:last-child { display: none; }
 }
@@ -971,3 +971,74 @@ body.dragging-oneshot .strip { outline: .25cqw dashed #ffffff55; outline-offset:
 .omni.th-starry .omni-plate.on .omni-string { background: hsl(var(--ch) 70% 75% / .32); }
 .omni.th-starry .omni-string.hit { animation: omniKeyStarry .45s ease-out; }
 @keyframes omniKeyStarry { 0% { background: #ffe27a; box-shadow: 0 0 1.6cqw #ffe27a; } }
+
+/* ---------------- Panels: collapse, fullscreen, resize (panels.js) ---------------- */
+.panel-ctl { display: inline-flex; gap: 3px; margin-left: auto; text-transform: none; letter-spacing: 0; }
+.panel-ctl button {
+  width: 24px; height: 22px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted);
+  font: 700 13px/1 "Segoe UI", system-ui, sans-serif;
+}
+.panel-ctl button:hover { color: var(--text); background: #ffffff10; border-color: var(--line); }
+.panel-ctl svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lib-title .panel-ctl { margin-left: auto; }
+.ruler-head { gap: 6px; }
+.ruler-head .panel-ctl { margin-left: auto; }
+.device-ctl { position: absolute; top: 12px; left: 16px; z-index: 3; }
+
+/* drag handles */
+.split-v { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 5; }
+.split-h { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: row-resize; z-index: 5; }
+.split-v::after, .split-h::after { content: ""; position: absolute; background: var(--accent); opacity: 0; transition: opacity .15s; }
+.split-v::after { top: 0; bottom: 0; left: 3px; width: 2px; }
+.split-h::after { left: 0; right: 0; top: 3px; height: 2px; }
+.split-v:hover::after, .split-h:hover::after, body.resizing .split-v::after, body.resizing .split-h::after { opacity: .8; }
+body.resizing, body.resizing * { user-select: none !important; }
+body.resizing .split-v ~ *, body.resizing iframe { pointer-events: none; }
+
+/* Sounds collapsed: a slim rail */
+.panel-rail { display: none; }
+.library.collapsed > :not(.panel-rail) { display: none !important; }
+.library.collapsed .panel-rail {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; height: 100%;
+  padding: 12px 0; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+.library.collapsed .panel-rail:hover { color: var(--text); background: #ffffff06; }
+.panel-rail span { font-size: 16px; font-weight: 700; }
+.panel-rail b { writing-mode: vertical-rl; font-size: 11px; letter-spacing: 2px; }
+
+/* Layers collapsed: just its header bar; the instrument gets the space */
+.timeline.collapsed { flex: none; min-height: 0; cursor: pointer; }
+.timeline.collapsed > :not(.ruler-row) { display: none !important; }
+.stage.layers-collapsed .device { flex: 1; }
+
+/* Instrument collapsed: a slim bar (Export stays); the layers get the space */
+.device { --dev-chrome: 104px; }
+.device.collapsed { flex: none; height: 50px !important; padding: 0; cursor: pointer; }
+.device.collapsed > :not(.device-ctl):not(.dev-label):not(.device-export) { display: none !important; }
+.device.collapsed .device-export { bottom: 7px; padding: 6px 16px; }
+.dev-label { display: none; }
+.device.collapsed .dev-label {
+  display: block; position: absolute; top: 16px; left: 82px;
+  font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+}
+.device.collapsed .device-ctl { top: 13px; }
+.stage.instrument-collapsed .timeline { flex: 1; }
+
+/* fullscreen: the area fills the screen */
+.device:fullscreen { height: 100vh !important; justify-content: center; padding: 20px 28px; }
+.device:fullscreen .split-h, .library:fullscreen .split-v { display: none; }
+.timeline:fullscreen { background: #111116; }
+.library:fullscreen { width: 100vw; }
+
+/* ---------------- Instrument pop-out window (panels.js) ---------------- */
+body.popout { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); }
+body.popout .device { height: 100vh !important; justify-content: center; }
+body.popout .split-h, body.popout .pc-fold, body.popout .dev-label { display: none !important; }
+body.popout .teach-bar { top: 8px; }
+body.popping, body.popping * { cursor: grabbing !important; }
+.device-placeholder {
+  flex: none; height: 50px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px;
+}
+.stage.instrument-popped .timeline { flex: 1; }

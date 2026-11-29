@@ -14,8 +14,10 @@ import { initAutosave, restoreAutosave, newProject, saveProject, openProject, op
 import { openSettings } from './settings.js';
 import { buildOmnichord, initInstrumentTabs, stopOmni } from './omnichord.js';
 import { registerOmniSounds } from './omni-sounds.js';
+import { initPanels, popoutDoc } from './panels.js';
 
-const $ = id => document.getElementById(id);
+// (the instrument area may be in its pop-out window: look there too)
+const $ = id => document.getElementById(id) || popoutDoc()?.getElementById(id) || null;
 
 // ---------------------------------------------------------------- boot
 
@@ -36,6 +38,7 @@ async function boot() {
   buildLibrary();
   bindImport();
   buildTracks($('timeline'));
+  initPanels(); // collapse / fullscreen / resize the Sounds, Layers and Instrument areas
   bindTopbar();
   bindShortcuts();
   bindDialogs();
@@ -361,6 +364,10 @@ function bindTopbar() {
   $('quant').addEventListener('change', () => { state.quantize = +$('quant').value; emit('change'); });
   $('btnMetro').onclick = () => { state.metronome = !state.metronome; syncTopbar(); emit('change'); };
   $('btnCount').onclick = () => { state.countIn = !state.countIn; syncTopbar(); emit('change'); };
+  $('btnOverdub').onclick = () => {
+    state.overdub = !state.overdub; syncTopbar(); emit('change');
+    toast(state.overdub ? 'Overdub on: Record keeps looping, and every loop you play on becomes a new layer.' : 'Overdub off: Record makes one take in the selected layer.');
+  };
   $('songName').addEventListener('change', () => { state.name = $('songName').value.trim() || 'My Song'; syncTopbar(); emit('change'); });
   $('songName').addEventListener('keydown', e => { if (e.key === 'Enter') $('songName').blur(); });
 
@@ -400,6 +407,7 @@ function syncTopbar() {
   $('quant').value = state.quantize;
   $('btnMetro').classList.toggle('on', state.metronome);
   $('btnCount').classList.toggle('on', state.countIn);
+  $('btnOverdub').classList.toggle('on', state.overdub);
   document.title = `${state.name} · BafoonsTunes`;
 }
 
@@ -473,8 +481,8 @@ const QWERTY = {
 };
 const held = new Map();
 
-function bindShortcuts() {
-  window.addEventListener('keydown', e => {
+function bindShortcuts(win = window) {
+  win.addEventListener('keydown', e => {
     const t = e.target;
     if (t.matches?.('input[type=text], input[type=number], input[type=search], input:not([type]), select, textarea')) return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); saveProject(e.shiftKey); return; }
@@ -504,15 +512,17 @@ function bindShortcuts() {
       noteOn('p', i, 0.9, 'ui');
     }
   });
-  window.addEventListener('keyup', e => {
+  win.addEventListener('keyup', e => {
     const h = held.get(e.code);
     if (h) { held.delete(e.code); noteOff(h[0], h[1], 'ui'); }
   });
-  window.addEventListener('blur', () => {
+  win.addEventListener('blur', () => {
     for (const [, h] of held) noteOff(h[0], h[1], 'ui');
     held.clear();
   });
 }
+// the instrument popped out into its own window: the computer keyboard works there too
+on('popout', win => { if (win) bindShortcuts(win); });
 
 // ---------------------------------------------------------------- dialogs & toast
 

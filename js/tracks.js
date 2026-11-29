@@ -17,7 +17,7 @@ let lastDeleted = null;
 export function buildTracks(el) {
   root = el;
   root.innerHTML = `
-    <div class="ruler-row"><div class="ruler-head">Layers</div><div class="ruler"><canvas></canvas></div></div>
+    <div class="ruler-row"><div class="ruler-head">Layers<span class="panel-ctl" data-panel="layers"></span></div><div class="ruler"><canvas></canvas></div></div>
     <div class="lanes"></div>`;
   lanesEl = root.querySelector('.lanes');
   rulerCanvas = root.querySelector('.ruler canvas');
@@ -73,7 +73,7 @@ function makeNewCard() {
   const card = document.createElement('div');
   card.className = 'lane-new';
   card.innerHTML = `
-    <div class="lane-new-text"><b>New layer</b><span>Add a layer, click it to select it, then press <span class="big-dot"></span> Record. Recording replaces what's in the selected layer.</span></div>
+    <div class="lane-new-text"><b>New layer</b><span>Press <span class="big-dot"></span> Record and play. With Overdub on, every loop you play on becomes a new layer here. With it off, recording replaces the selected layer.</span></div>
     <button class="btn small" data-kind="mpk" title="A layer for notes you play on an instrument: the MPK mini (pads, keys) or the Omnichord">+ Instrument layer</button>
     <button class="btn small" data-kind="mic" title="A layer for audio from a microphone">+ Mic layer</button>`;
   card.querySelectorAll('button').forEach(b => { b.onclick = () => newLayer(b.dataset.kind); });
@@ -585,7 +585,7 @@ function drawRecOverlay(lane, g, w, h) {
     g.font = `600 ${12 * dpr}px Segoe UI, sans-serif`;
     g.textBaseline = 'top';
     g.fillStyle = waiting ? '#ffb84d' : '#ff6b78';
-    g.fillText(waiting ? '● Get ready…' : rec.layer.kind === 'mic' ? '● Recording the mic…' : '● Recording…', 8 * dpr, 6 * dpr);
+    g.fillText(waiting ? '● Get ready…' : rec.layer.kind === 'mic' ? '● Recording the mic…' : rec.overdub ? `● Overdub: loop ${rec.pass} (each loop you play on is a new layer)` : '● Recording…', 8 * dpr, 6 * dpr);
     if (b >= rec.startBeat) {
       const done = Math.min(1, (b - rec.startBeat) / rec.L);
       const startX = mod(rec.startBeat, L) / L * w;

@@ -19,6 +19,7 @@ export function serialize() {
     bars: state.bars,
     metronome: state.metronome,
     countIn: state.countIn,
+    overdub: state.overdub,
     quantize: state.quantize,
     keyboardSound: state.keyboardSound,
     keyOverrides: state.keyOverrides,
@@ -49,6 +50,7 @@ export function applyProject(p) {
   state.bars = [1, 2, 4, 8].includes(+p.bars) ? +p.bars : d.bars;
   state.metronome = p.metronome ?? d.metronome;
   state.countIn = p.countIn ?? d.countIn;
+  state.overdub = typeof p.overdub === 'boolean' ? p.overdub : d.overdub;
   state.quantize = [0, 8, 16].includes(+p.quantize) ? +p.quantize : d.quantize;
   state.keyboardSound = engine.sounds.has(p.keyboardSound) ? p.keyboardSound : d.keyboardSound;
   state.keyOverrides = {};

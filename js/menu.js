@@ -2,9 +2,12 @@
 // items: [{ label, run, danger?, checked? }, '-' (separator), …]
 
 let menuEl = null;
+let doc = document; // the window the menu is in (the instrument can be in its own pop-out window)
 
-export function showMenu(x, y, items) {
+export function showMenu(x, y, items, inDoc = document) {
   closeMenu();
+  doc = inDoc;
+  const document = doc, win = doc.defaultView;
   menuEl = document.createElement('div');
   menuEl.className = 'ctx-menu';
   menuEl.setAttribute('role', 'menu');
@@ -27,14 +30,14 @@ export function showMenu(x, y, items) {
   }
   document.body.appendChild(menuEl);
   const r = menuEl.getBoundingClientRect();
-  menuEl.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
-  menuEl.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+  menuEl.style.left = Math.max(8, Math.min(x, win.innerWidth - r.width - 8)) + 'px';
+  menuEl.style.top = Math.max(8, Math.min(y, win.innerHeight - r.height - 8)) + 'px';
   menuEl.querySelector('.ctx-item')?.focus();
   setTimeout(() => {
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', escClose, true);
     document.addEventListener('scroll', closeMenu, true);
-    window.addEventListener('blur', closeMenu);
+    win.addEventListener('blur', closeMenu);
   });
 }
 
@@ -47,8 +50,8 @@ export function closeMenu() {
   if (!menuEl) return;
   menuEl.remove();
   menuEl = null;
-  document.removeEventListener('pointerdown', outside, true);
-  document.removeEventListener('keydown', escClose, true);
-  document.removeEventListener('scroll', closeMenu, true);
-  window.removeEventListener('blur', closeMenu);
+  doc.removeEventListener('pointerdown', outside, true);
+  doc.removeEventListener('keydown', escClose, true);
+  doc.removeEventListener('scroll', closeMenu, true);
+  doc.defaultView?.removeEventListener('blur', closeMenu);
 }

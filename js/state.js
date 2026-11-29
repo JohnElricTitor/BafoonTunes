@@ -33,6 +33,7 @@ export function defaultProject() {
     bars: 4,
     metronome: true,
     countIn: true,
+    overdub: true,   // Record keeps looping; every pass played on becomes a new layer (like a looper)
     quantize: 16,
     keyboardSound: null,
     keyOverrides: {},          // { midiNote: soundId }

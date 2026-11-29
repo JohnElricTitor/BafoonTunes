@@ -230,10 +230,28 @@ function createWindow() {
   win.loadURL('app://bundle/index.html');
 
   // Links (sound credits) open in the normal browser; never navigate the app window away.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // the instrument's pop-out window (a blank page the app fills itself; nothing is loaded)
+    if (frameName === 'bafoons-instrument' && (url === 'about:blank' || url === '')) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          title: 'Instrument · BafoonsTunes', backgroundColor: '#0e0e12', autoHideMenuBar: true,
+          minWidth: 520, minHeight: 340, icon: path.join(APP_DIR, 'build', 'icon.png'),
+        },
+      };
+    }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('did-create-window', child => {
+    child.webContents.on('before-input-event', (ev, input) => {
+      if (input.type === 'keyDown' && input.key === 'F11') { child.setFullScreen(!child.isFullScreen()); ev.preventDefault(); }
+    });
+    child.webContents.on('will-navigate', ev => ev.preventDefault());
+  });
+  // closing the main window also closes the pop-out (the app then quits as usual)
+  win.on('closed', () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.close(); });
   win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('app://')) ev.preventDefault(); });
 
   // No menu bar, but keep a few handy keys: F11 full screen, F12 developer tools.

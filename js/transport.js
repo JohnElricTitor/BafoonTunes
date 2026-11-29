@@ -113,7 +113,7 @@ function tick() {
     scheduleRange(tp.scheduledBeat, endBeat);
     tp.scheduledBeat = endBeat;
   }
-  if (rec && currentBeat() >= rec.endBeat) finishRecording();
+  if (rec && currentBeat() >= rec.endBeat) (rec.overdub ? nextOverdubPass(rec) : finishRecording());
 }
 
 function scheduleRange(b0, b1) {
@@ -228,6 +228,14 @@ const LATE_GRACE = 0.25; // beats: pressing record just after a loop starts stil
 
 /** Add an empty layer ('mpk' = notes from the MPK / pads / keys, 'mic' = microphone audio) and select it. */
 export function newLayer(kind = 'mpk') {
+  const tr = addLayer(kind);
+  selectLayer(tr.id, true);
+  emit('change');
+  return tr;
+}
+
+/** Add an empty layer without selecting it (overdub makes one per pass while recording). */
+function addLayer(kind = 'mpk') {
   const sameKind = state.tracks.filter(t => (t.kind || 'mpk') === kind).length;
   const tr = {
     id: uid(),
@@ -244,9 +252,16 @@ export function newLayer(kind = 'mpk') {
   if (kind === 'mic') tr.monitor = false;
   state.tracks.push(tr);
   emit('tracks');
-  selectLayer(tr.id, true);
-  emit('change');
   return tr;
+}
+
+/** Take a layer out (an overdub pass that ended up empty). */
+function dropLayer(tr) {
+  const i = state.tracks.indexOf(tr);
+  if (i < 0) return;
+  state.tracks.splice(i, 1);
+  removeTrackNode(tr.id);
+  emit('tracks');
 }
 
 /** Choose the layer Record goes into (clicking the selected one again un-selects it). */
@@ -264,8 +279,12 @@ export async function toggleRecord() {
     if (!recStarted()) cancelRecording(); else finishRecording();
     return;
   }
-  // Record into the selected layer, or a new one if none is selected.
-  let layer = state.tracks.find(t => t.id === state.selectedLayer);
+  // Overdub (like a looper): the loop keeps going and every pass she plays on becomes a new
+  // layer, until ● is pressed again. Otherwise: one take into the selected layer (or a new one).
+  // Mic layers always record a single take.
+  const selected = state.tracks.find(t => t.id === state.selectedLayer);
+  if (state.overdub && selected?.kind !== 'mic') return startOverdub();
+  let layer = selected;
   if (!layer) layer = newLayer('mpk');
   if (layer.kind === 'mic') {
     const { openMic } = await import('./mic.js');
@@ -291,12 +310,52 @@ export async function toggleRecord() {
   emit('rec');
 }
 
+/** Where the next take starts: from a stop, the playhead; while playing, the next time the loop comes round. */
+function nextTakeStart(L) {
+  if (!tp.playing) return clampCursor(tp.cursor);
+  const b = Math.max(0, currentBeat());
+  const loopStart = Math.floor(b / L) * L;
+  return b - loopStart <= LATE_GRACE ? loopStart : loopStart + L;
+}
+
+function startOverdub() {
+  const L = loopBeats();
+  const start = nextTakeStart(L);
+  tp.rec = newRec(start, start + L, addLayer('mpk'));
+  tp.rec.overdub = true;
+  tp.rec.pass = 1;
+  if (!tp.playing) play(state.countIn);
+  emit('toast', 'Overdub: keep playing. Every loop you play on becomes a new layer. Press ● again to stop.');
+  emit('rec');
+}
+
+/** Overdub: the pass that just ended keeps its notes as a layer, and the next pass begins. */
+function nextOverdubPass(rec) {
+  if (!rec.committed) commitTake(rec, rec.endBeat);
+  for (const e of rec.events) delete e._abs;
+  let layer = rec.layer;
+  if (rec.events.length) {
+    if (layer.autoName) layer.name = nameForTake(layer);
+    emit('layerUpdated', layer);
+    emit('change');
+    layer = addLayer('mpk');
+  } else {
+    layer.events = []; // nothing played on this pass: use the same empty layer for the next one
+  }
+  tp.rec = newRec(rec.endBeat, rec.endBeat + rec.L, layer);
+  tp.rec.overdub = true;
+  tp.rec.pass = rec.pass + 1;
+  tp.rec.kept = (rec.kept || 0) + (rec.events.length ? 1 : 0);
+  emit('rec');
+}
+
 /** Has the armed take actually begun (past its count-in / wait)? */
 export const recStarted = () => !!tp.rec && tp.playing && currentBeat() >= tp.rec.startBeat;
 
 function cancelRecording() {
   const rec = tp.rec;
   tp.rec = null;
+  if (rec?.overdub) dropLayer(rec.layer); // the empty layer made for the first pass
   if (rec?.layer.kind === 'mic') import('./mic.js').then(m => m.cancelCapture());
   emit('rec');
 }
@@ -353,6 +412,7 @@ function finishRecording() {
   tp.rec = null;
   const layer = rec.layer;
   if (layer.kind === 'mic') { finishMicTake(rec); emit('rec'); return; }
+  if (rec.overdub) { finishOverdub(rec); return; }
   if (!rec.committed) commitTake(rec, tp.scheduledBeat);
   for (const e of rec.events) delete e._abs;
   if (rec.events.length === 0) {
@@ -363,6 +423,23 @@ function finishRecording() {
   }
   emit('rec');
   emit('layerUpdated', layer);
+  emit('change');
+}
+
+/** Overdub stopped: keep the last (partial) pass if anything was played on it. */
+function finishOverdub(rec) {
+  const layer = rec.layer;
+  for (const e of rec.events) delete e._abs;
+  const kept = (rec.kept || 0) + (rec.events.length ? 1 : 0);
+  if (rec.events.length) {
+    if (!rec.committed) commitTake(rec, tp.scheduledBeat);
+    if (layer.autoName) layer.name = nameForTake(layer);
+    emit('layerUpdated', layer);
+  } else {
+    dropLayer(layer);
+  }
+  emit('rec');
+  emit('toast', kept ? `Overdub done: ${kept} new layer${kept === 1 ? '' : 's'}. Mute (M), solo (S) or delete any of them.` : 'Nothing was played.');
   emit('change');
 }
 
@@ -403,5 +480,6 @@ function nameForTake(tr) {
     const kit = engine.kits.find(k => k.id === kits[0]);
     return kits.length === 1 && kit ? kit.name : 'Drums';
   }
+  if (sounds.some(s => s.category === 'omni')) return sounds.every(s => s.category === 'omni') ? 'Omnichord' : 'Omnichord mix';
   return `Layer ${state.tracks.indexOf(tr) + 1 || state.tracks.length + 1}`;
 }

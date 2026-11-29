@@ -52,6 +52,7 @@
         </label>
         <button id="btnMetro" class="toggle" title="Metronome click (M)">Click</button>
         <button id="btnCount" class="toggle" title="Count in one bar before recording">Count-in</button>
+        <button id="btnOverdub" class="toggle" title="Overdub (like a looper): Record keeps the loop going, and every loop you play on becomes its own layer, until you press Record again. Off: one take into the selected layer.">Overdub</button>
       </div>
       </div>
 
@@ -63,10 +64,13 @@
       </div>
     </header>
 
-    <aside class="library">
+    <aside class="library" id="panelLibrary">
+      <button class="panel-rail" data-panel="library" title="Show the Sounds panel"><span>›</span><b>SOUNDS</b></button>
+      <div class="split-v" data-split="library" title="Drag to resize the Sounds panel (double-click to reset)"></div>
       <div class="lib-head">
         <div class="lib-title">
           <h2>Sounds</h2>
+          <span class="panel-ctl" data-panel="library"></span>
         </div>
         <input id="search" type="search" placeholder="Search sounds…" autocomplete="off">
       </div>
@@ -78,8 +82,11 @@
     </aside>
 
     <main class="stage">
-      <section class="timeline" id="timeline"></section>
-      <section class="device">
+      <section class="timeline" id="timeline" data-panel-el="layers"></section>
+      <section class="device" id="panelInstrument">
+        <div class="split-h" data-split="instrument" title="Drag to resize the instrument (double-click to reset)"></div>
+        <span class="panel-ctl device-ctl" data-panel="instrument"></span>
+        <span class="dev-label">Instrument</span>
         <div class="device-status">
           <div id="midiStatus" class="midi-status" title="MIDI controller status">
             <span class="dot"></span><span class="label">Not connected</span>
@@ -233,7 +240,7 @@
       <ol class="help-list">
         <li><b>Pick sounds.</b> Drag an instrument from the left onto the keyboard, or drag a drum onto a pad. Drag a whole kit onto the pads to fill all 8 at once.</li>
         <li><b>Play.</b> Use your MPK mini, click the pads and keys, or use your computer keyboard.</li>
-        <li><b>Record.</b> Your song is made of <b>layers</b>. Add one with <b>+ Instrument layer</b> (notes you play on the MPK mini or the Omnichord) or <b>+ Mic layer</b> (the microphone chosen at the top of this panel) under the last layer, click a layer to select it, then press <b>●</b>. Recording <b>replaces</b> what's in the selected layer, and each layer keeps looping, so you can build drums, then bass, then melody, then vocals. Click or drag along the top of the timeline to choose where playing and recording start.</li>
+        <li><b>Record.</b> Your song is made of <b>layers</b>. Add one with <b>+ Instrument layer</b> (notes you play on the MPK mini or the Omnichord) or <b>+ Mic layer</b> (the microphone chosen at the top of this panel) under the last layer, click a layer to select it, then press <b>●</b>. With <b>Overdub</b> on (top bar), Record keeps the loop going and <b>every loop you play on becomes its own new layer</b>, like a looper, until you press <b>●</b> again; mute, solo or delete any of them. With Overdub off, recording <b>replaces</b> what's in the selected layer. Mic layers always record one take. Each layer keeps looping, so you can build drums, then bass, then melody, then vocals. Click or drag along the top of the timeline to choose where playing and recording start.</li>
         <li><b>Pads.</b> Right-click a pad to choose how it plays: <b>Play while held</b>, <b>Play full sound</b> (orange), <b>Loop while held</b> (purple) or <b>Loop full sound</b> (blue: press to start, press again to stop). To record your voice onto a pad, click the small <b>●</b> on it, then hold the pad while you sing or play and let go to finish.</li>
         <li><b>Mix.</b> Each track has mute (M), solo (S) and a volume slider. Drag an <b>Audio effect</b> (reverb, echo…) from the bottom of the left panel onto a layer, and click it on the layer to change how strong it is or remove it. The knobs K1–K8 shape the overall sound.</li>
         <li><b>Keep it.</b> Save writes a <code>.tunes</code> project file you can open later. Export makes an MP3 or WAV of your loop.</li>
