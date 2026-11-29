@@ -8,3 +8,6 @@ dist/
 
 # reference photo of the hardware (Akai's product image, not ours to publish)
 gvhos5mlgstjnwd7ymke.jpg
+
+# downloaded documents (manuals etc.), not ours to publish
+*.pdf
